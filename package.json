@@ -16,7 +16,8 @@
     "prebuild": "node scripts/restore-media.mjs",
     "restore:media": "node scripts/restore-media.mjs",
     "analytic": "tsx scripts/analytic.ts",
-    "specs": "tsx scripts/specs.ts"
+    "specs": "tsx scripts/specs.ts",
+    "test:production": "npm run build && tsx scripts/smoke.ts"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.2.8",

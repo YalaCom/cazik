@@ -17,6 +17,7 @@ npm run dev
 npm test
 npx playwright install chromium
 npm run test:browser
+npm run test:production
 npm run simulate -- 10000 20261206
 npm run analytic
 npm run specs
