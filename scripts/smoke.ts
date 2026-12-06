@@ -13,6 +13,7 @@ const types: Record<string,string> = {
   '.png':'image/png',
   '.webp':'image/webp',
   '.ogg':'audio/ogg',
+  '.mp3':'audio/mpeg',
   '.woff2':'font/woff2',
 }
 const server = createServer(async (request,response)=>{
@@ -47,6 +48,7 @@ try {
     page.on('response',response=>{if(response.status()>=400)issues.push(`${response.status()} ${response.url()}`)})
     await page.goto(`http://127.0.0.1:${address.port}${appPath}`)
     await expect(page.locator('.game-card')).toHaveCount(20)
+    await expect(page.locator('.wallet strong')).toHaveText('$1,000,000')
     const heroLoad=page.waitForResponse(response=>response.url().endsWith('/art/titan-hero.webp'))
     await page.reload()
     expect((await heroLoad).status()).toBe(200)
@@ -57,7 +59,9 @@ try {
     const bonusLoad=page.waitForResponse(response=>response.url().endsWith('/art/bonus-prism.webp'))
     await page.getByRole('button',{name:'Бонусы',exact:true}).click()
     expect((await bonusLoad).status()).toBe(200)
+    const track=page.waitForResponse(response=>/bonus-prism.*\.mp3$/.test(response.url()))
     await page.getByTestId('bonus-option-2').click()
+    expect((await track).status()).toBe(200)
     await expect(page.getByRole('dialog',{name:'Вступление в бонус'})).toContainText('Prismatic Hall')
     await page.getByRole('button',{name:'По одному'}).click()
     await expect(page.getByTestId('bonus-banner')).toContainText('Prismatic Hall')

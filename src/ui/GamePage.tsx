@@ -6,7 +6,8 @@ import { lines, units } from '../engine/pays'
 import { BPS, MAX_WIN, type BonusState, type Game } from '../engine/types'
 import { kindNames } from '../games/catalog'
 import { atlas, bonusArt, scene } from './assets'
-import { Modal, number, Wallet } from './common'
+import { dollars, Modal, number, Wallet } from './common'
+import { winTier } from './win-tier'
 import { Board, type BoardHandle } from './Board'
 import { BonusChooser, BonusFinale, BonusIntro } from './BonusStage'
 import { bonusLook } from './bonus-presentation'
@@ -32,7 +33,7 @@ export default function GamePage({game,save,onPanel}: {game:Game; save:Save; onP
   const [series,setSeries] = useState(false)
   const [fullscreen,setFullscreen] = useState(Boolean(document.fullscreenElement))
   const [celebration,setCelebration] = useState('')
-  const [gain,setGain] = useState<{value:number; frame:number}|null>(null)
+  const [gain,setGain] = useState<{value:number; frame:number; settled?:boolean}|null>(null)
   const board = useRef<BoardHandle>(null)
   const audio = useRef<GameAudio | null>(null)
   const guard = useRef(false)
@@ -49,6 +50,7 @@ export default function GamePage({game,save,onPanel}: {game:Game; save:Save; onP
   const speed = save.settings.reduced ? 4 : save.settings.speed
   const usedSource = natural ? 'natural' : source
   const stake = bonusState?.bet ?? slot.bet
+  const gainTier = gain ? winTier(gain.value,stake) : null
   const image = mode ? bonusArt(mode.id) : scene(game)
   const vertical = mode ? image : scene(game,true)
 
@@ -82,6 +84,12 @@ export default function GamePage({game,save,onPanel}: {game:Game; save:Save; onP
     const animation = window.setTimeout(() => setCelebration(''),1650)
     return () => window.clearTimeout(animation)
   },[celebration])
+
+  useEffect(() => {
+    if (!gain?.settled) return
+    const id = window.setTimeout(() => setGain(null),2000)
+    return () => window.clearTimeout(id)
+  },[gain])
 
   async function toggleFullscreen() {
     try {
@@ -122,13 +130,13 @@ export default function GamePage({game,save,onPanel}: {game:Game; save:Save; onP
         payout += frame.amount
         setResult(payout)
         if (frame.message) setNotice(frame.message)
-        if (frame.amount && speed < 4) setGain({value:frame.amount,frame:++step})
+        if (previous && frame.amount && speed < 4) setGain({value:payout,frame:++step})
         if (frame.phase !== 'hold' || frame.cells.length) audio.current?.cue(frame.phase,frame.phase === 'win' ? hits++ : 0)
       })
       if (!alive.current) return
       const end = round.frames.at(-1)
       if (end) setBoardGrid(end.grid)
-      setGain(null)
+      setGain(previous && round.payout && !round.summary ? {value:round.payout,frame:step + 1,settled:true} : null)
       setResult(round.payout)
       setNotice(round.payout ? 'Результат начислен' : 'Вращение завершено')
       if (round.summary) {
@@ -167,9 +175,9 @@ export default function GamePage({game,save,onPanel}: {game:Game; save:Save; onP
   const nextSpin = useEffectEvent(() => {if (!document.hidden) void spinNow()})
   useEffect(() => {
     if (!series || !mode || !bonusState || intro || dialog || summary || busy) return
-    const id = window.setTimeout(nextSpin,speed >= 4 ? 400 : 620 / speed)
+    const id = window.setTimeout(nextSpin,gain?.settled ? 1550 : speed >= 4 ? 400 : 620 / speed)
     return () => window.clearTimeout(id)
-  },[series,mode,bonusState,intro,dialog,summary,busy,speed])
+  },[series,mode,bonusState,intro,dialog,summary,busy,speed,gain])
 
   async function selectBonus(id: string) {
     if (guard.current) return
@@ -251,7 +259,7 @@ export default function GamePage({game,save,onPanel}: {game:Game; save:Save; onP
             <div className="bonus-name"><Sparkles size={16}/><div><span>{bonusState.source === 'practice' ? 'Тренировка' : 'Бонусный раунд'}</span><strong>{mode.title}</strong></div></div>
             <div className="bonus-stats">
               <div><span>{mode.hold ? 'Респины' : 'Ходы'}</span><b data-testid="bonus-turns">{bonusState.left}</b></div>
-              <div><span>Серия</span><b>{number.format(bonusState.total)}</b></div>
+              <div><span>Серия</span><b>{dollars.format(bonusState.total)}</b></div>
               {mode.hold && <div><span>Монеты</span><b>{filled}/{capacity}</b></div>}
               {bonusState.multiplier > 1 && <div><span>Множитель</span><b>×{bonusState.multiplier}</b></div>}
               {bonusState.level > 0 && <div><span>Этап</span><b>{bonusState.level + 1}</b></div>}
@@ -264,7 +272,9 @@ export default function GamePage({game,save,onPanel}: {game:Game; save:Save; onP
         <div className="reel-stage" style={{'--columns':columns,'--rows':rows} as CSSProperties}>
           <div className="reel-frame">
             <Board game={game} grid={boardGrid} ref={board} look={intro ? undefined : look} held={mode?.hold} marks={bonusState?.marks}/>
-            {gain && !intro && <div key={gain.frame} className="board-gain" aria-hidden="true">+{number.format(gain.value)}</div>}
+            {gain && gainTier && !intro && <div key={gain.frame} className="board-gain win-callout" data-tier={gainTier.id} data-settled={Boolean(gain.settled)} role={gain.settled ? 'status' : undefined}>
+              <strong>{gainTier.label}</strong><span>+{dollars.format(gain.value)}</span>
+            </div>}
             {celebration && !intro && <div className="board-celebration" role="status"><Sparkles size={20}/>{celebration}</div>}
           </div>
         </div>
@@ -272,10 +282,10 @@ export default function GamePage({game,save,onPanel}: {game:Game; save:Save; onP
       <footer className="game-dock">
         <div className="outcome" aria-live="polite">
           <span className="outcome-label">{notice || (mode ? 'Бонусная серия' : 'Последний результат')}</span>
-          <strong><Coins size={17}/> {number.format(result)}</strong>
+          <strong><Coins size={17}/> {dollars.format(result)}</strong>
         </div>
         <div className="spin-zone">
-          <label className="bet-control"><span>СТАВКА</span><select aria-label="Ставка" value={stake} disabled={busy || Boolean(mode) || natural} onChange={event => void setBet(game,+event.target.value)}>{BETS.map(bet => <option key={bet} value={bet}>{number.format(bet)}</option>)}</select><ChevronDown size={13}/></label>
+          <label className="bet-control"><span>СТАВКА</span><select aria-label="Ставка" value={stake} disabled={busy || Boolean(mode) || natural} onChange={event => void setBet(game,+event.target.value)}>{BETS.map(bet => <option key={bet} value={bet}>{dollars.format(bet)}</option>)}</select><ChevronDown size={13}/></label>
           <button className="spin-button" data-testid="spin" onClick={() => void spinNow()} disabled={busy || series || Boolean(summary) || intro}>
             {mode?.hold ? <LockKeyhole size={21}/> : <RotateCw size={23}/>}<span>{natural ? 'Выбрать бонус' : mode?.hold ? 'Респин' : 'Вращать'}</span>
           </button>

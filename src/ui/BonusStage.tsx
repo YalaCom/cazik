@@ -2,7 +2,8 @@ import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
 import { ArrowLeft, ArrowRight, Coins, LockKeyhole, Play, RotateCw, Sparkles } from 'lucide-react'
 import type { Bonus, BonusState, Game } from '../engine/types'
 import { bonusArt } from './assets'
-import { number } from './common'
+import { dollars, number } from './common'
+import { winTier } from './win-tier'
 
 type Source = BonusState['source']
 const rounds = (mode: Bonus) => mode.hold ? 'Респины' : 'Вращения'
@@ -41,9 +42,9 @@ export function BonusChooser({game,natural,source,onSource,onSelect,onClose,busy
       {!natural && <div className="chapter-options">
         <div className="modal-tabs chapter-tabs">
           <button aria-pressed={source === 'practice'} onClick={() => onSource('practice')}>Тренировка</button>
-          <button aria-pressed={source === 'purchase'} onClick={() => onSource('purchase')}>За очки</button>
+          <button aria-pressed={source === 'purchase'} onClick={() => onSource('purchase')}>За демо-доллары</button>
         </div>
-        <p>{source === 'practice' ? 'Бесплатный запуск · результаты в серии' : 'Оплата виртуальными очками'}</p>
+        <p>{source === 'practice' ? 'Бесплатный запуск · результаты в серии' : 'Оплата демо-долларами'}</p>
       </div>}
       <div className="chapter-cards" data-count={game.bonuses.length}>
         {game.bonuses.map((mode,index) => <article className="chapter-card" key={mode.id}>
@@ -59,7 +60,7 @@ export function BonusChooser({game,natural,source,onSource,onSelect,onClose,busy
               </select>
             </label>}
             <button className="chapter-action" data-testid={`bonus-option-${index}`} disabled={busy} onClick={() => onSelect(mode.id)}>
-              {source === 'purchase' ? `${number.format(bet * mode.cost)} очков` : 'Выбрать'} <ArrowRight size={18}/>
+              {source === 'purchase' ? `${dollars.format(bet * mode.cost)}` : 'Выбрать'} <ArrowRight size={18}/>
             </button>
           </div>
         </article>)}
@@ -91,11 +92,13 @@ export function BonusIntro({game,mode,state,onStart,onClose}: {
 }
 
 export function BonusFinale({mode,summary,onClose}: {mode: Bonus; summary: BonusState; onClose: () => void}) {
+  const tier = winTier(summary.total,summary.bet)
   return <Chapter title="Бонус завершён" mode={mode} onClose={onClose}>
     <section className="episode episode-finale">
       <p className="chapter-label"><Sparkles size={16}/> Бонус завершён</p>
       <h2>{mode.title}</h2>
-      <div className="episode-number"><strong>{number.format(summary.total)}</strong><span><Coins size={16}/> {summary.source === 'practice' ? 'Очки в тренировке' : 'Очки за серию'}</span></div>
+      {tier && <div className="finale-tier" data-tier={tier.id}>{tier.label}</div>}
+      <div className="episode-number episode-total"><strong>{dollars.format(summary.total)}</strong><span><Coins size={16}/> {summary.source === 'practice' ? 'Выигрыш в тренировке' : 'Выигрыш за серию'}</span></div>
       <p className="episode-description">{rounds(mode)} {number.format(summary.played)}</p>
       <div className="episode-actions">
         <button className="chapter-action" onClick={onClose}>Вернуться к игре <ArrowRight size={18}/></button>

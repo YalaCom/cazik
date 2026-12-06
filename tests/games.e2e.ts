@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { games } from '../src/games/catalog'
+import { OPENING_BALANCE } from '../src/engine/session'
+const dollars = new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0})
 
 test.describe.configure({mode:'parallel'})
 
@@ -33,7 +35,7 @@ for (const game of games) {
       return {events:save.history.length,balance:save.balance,entry:save.history[0]}
     })
     expect(base.events).toBe(1)
-    expect(base.balance).toBe(10000-10+base.entry.payout)
+    expect(base.balance).toBe(OPENING_BALANCE-10+base.entry.payout)
     const natural = await page.getByRole('dialog',{name:'Бонус активирован'}).isVisible()
     if (!natural) await page.getByRole('button',{name:'Бонусы',exact:true}).click()
     await page.getByTestId('bonus-option-0').click()
@@ -51,7 +53,7 @@ for (const game of games) {
     await page.screenshot({path:`test-results/screens/${game.id}-mobile.png`})
     await page.getByTestId('spin').click()
     await expect(page.locator('.outcome-label')).toHaveText(/Результат начислен|Вращение завершено/)
-    if (!natural) await expect(page.locator('.wallet strong')).toHaveText(new Intl.NumberFormat('ru-RU').format(base.balance))
+    if (!natural) await expect(page.locator('.wallet strong')).toHaveText(dollars.format(base.balance))
     expect(errors).toEqual([])
   })
 }
@@ -59,10 +61,10 @@ for (const game of games) {
 test('buy, practice completion, restoration and insufficient points', async ({page})=>{
   await page.goto('/#/game/vault-breakers')
   await page.getByRole('button',{name:'Бонусы',exact:true}).click()
-  await page.getByRole('button',{name:'За очки',exact:true}).click()
+  await page.getByRole('button',{name:'За демо-доллары',exact:true}).click()
   await page.getByTestId('bonus-option-1').click()
   await page.getByRole('button',{name:'По одному'}).click()
-  await expect(page.locator('.wallet strong')).toHaveText(new Intl.NumberFormat('ru-RU').format(10000 - 10 * games[8].bonuses[1].cost))
+  await expect(page.locator('.wallet strong')).toHaveText(dollars.format(OPENING_BALANCE - 10 * games[8].bonuses[1].cost))
   await expect(page.getByTestId('bonus-banner')).toContainText('Deep Reserve')
   await page.evaluate(()=>{
     const key='fitnaeb.save.v1'
@@ -73,10 +75,10 @@ test('buy, practice completion, restoration and insufficient points', async ({pa
   await page.goto('/#/game/wrath-of-titans')
   await page.reload()
   await page.getByTestId('spin').click()
-  await expect(page.getByRole('alert')).toHaveText('Недостаточно очков для этой ставки')
+  await expect(page.getByRole('alert')).toHaveText('Недостаточно демо-долларов для этой ставки')
   await page.getByRole('button',{name:'Правила демо',exact:true}).click()
-  await page.getByRole('button',{name:'Пополнить очки'}).click()
-  await expect(page.locator('.wallet strong')).toHaveText(/10\s000/)
+  await page.getByRole('button',{name:'Пополнить демо-баланс'}).click()
+  await expect(page.locator('.wallet strong')).toHaveText(dollars.format(OPENING_BALANCE))
 })
 
 
@@ -97,11 +99,10 @@ test('native fullscreen returns to the catalog, and the canvas fits mobile lands
 
 test('bonus chapter changes the score, can pause between turns and closes with the earned total',async ({page})=>{
   await page.addInitScript(()=>{
-    Reflect.set(window,'playedScoreNotes',0)
-    const oscillator = AudioContext.prototype.createOscillator
-    AudioContext.prototype.createOscillator = function(this: AudioContext) {
-      Reflect.set(window,'playedScoreNotes',Reflect.get(window,'playedScoreNotes')+1)
-      return oscillator.call(this)
+    const startBuffer = AudioBufferSourceNode.prototype.start
+    AudioBufferSourceNode.prototype.start = function(this: AudioBufferSourceNode,...args: Parameters<AudioBufferSourceNode['start']>) {
+      if (this.loop && (this.buffer?.duration ?? 0) > 25) Reflect.set(window,'bonusTrackDuration',this.buffer!.duration)
+      return startBuffer.apply(this,args)
     }
     const original = crypto.getRandomValues.bind(crypto)
     let seed=0
@@ -119,21 +120,44 @@ test('bonus chapter changes the score, can pause between turns and closes with t
   await expect(page.getByRole('dialog',{name:'Бонусные режимы'})).toBeVisible()
   expect((await page.getByRole('dialog',{name:'Бонусные режимы'}).boundingBox())?.width).toBe(1440)
   await page.screenshot({path:'test-results/screens/arcane-fullscreen-choice.png'})
+  const track = page.waitForResponse(response => /bonus-storm.*\.mp3$/.test(response.url()))
   await page.getByTestId('bonus-option-2').click()
   await expect(page.getByRole('dialog',{name:'Вступление в бонус'})).toContainText('School of Lightning')
   await page.screenshot({path:'test-results/screens/arcane-bonus-intro.png'})
-  await expect.poll(()=>page.evaluate(()=>Reflect.get(window,'playedScoreNotes'))).toBeGreaterThan(7)
+  expect((await track).ok()).toBe(true)
+  await expect.poll(()=>page.evaluate(()=>Reflect.get(window,'bonusTrackDuration'))).toBeGreaterThan(25)
   const start = Number(await page.getByTestId('bonus-turns').textContent())
   await page.getByRole('button',{name:'Играть серию'}).click()
   await expect.poll(async()=>Number(await page.getByTestId('bonus-turns').textContent())).toBeLessThan(start)
   await page.getByRole('button',{name:'Пауза'}).click()
+  await expect(page.locator('.win-callout[data-settled="true"]')).toContainText('SENSATIONAL!')
+  await page.screenshot({path:'test-results/screens/arcane-sensational.png'})
   const count = await page.getByTestId('bonus-turns').textContent()
   await page.waitForTimeout(700)
   await expect(page.getByTestId('bonus-turns')).toHaveText(count!)
   await page.getByRole('button',{name:'Серия',exact:true}).click()
-  await expect(page.getByRole('dialog',{name:'Бонус завершён'})).toContainText('Очки в тренировке')
-  await expect(page.locator('.wallet strong')).toHaveText(/10\s000/)
+  await expect(page.getByRole('dialog',{name:'Бонус завершён'})).toContainText('Выигрыш в тренировке',{timeout:20000})
+  await expect(page.locator('.finale-tier')).toHaveText('SENSATIONAL!')
+  await expect(page.locator('.wallet strong')).toHaveText(dollars.format(OPENING_BALANCE))
   await page.screenshot({path:'test-results/screens/arcane-bonus-finale.png'})
   await page.getByRole('button',{name:'Вернуться к игре',exact:true}).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
+})
+
+
+test('a saved points balance gets one USD grant and retains later wager deductions',async ({page})=>{
+  await page.goto('/#/game/wrath-of-titans')
+  await page.evaluate(()=>{
+    localStorage.setItem('fitnaeb.save.v1',JSON.stringify({balance:23,favorites:[],games:{},history:[],
+      settings:{speed:4,music:0,effects:0,muted:true,reduced:true}}))
+  })
+  await page.reload()
+  await expect(page.locator('.wallet strong')).toHaveText('$1,000,000')
+  await page.getByTestId('spin').click()
+  await expect(page.locator('.outcome-label')).toHaveText(/Результат начислен|Вращение завершено/)
+  const save = await page.evaluate(()=>JSON.parse(localStorage.getItem('fitnaeb.save.v1')!))
+  expect(save.currency).toBe('USD')
+  expect(save.balance).toBe(OPENING_BALANCE-10+save.history[0].payout)
+  await page.reload()
+  await expect(page.locator('.wallet strong')).toHaveText(dollars.format(save.balance))
 })

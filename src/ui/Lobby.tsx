@@ -43,7 +43,7 @@ export default function Lobby({save,onPanel}: {save: Save; onPanel: (panel: Pane
         <button onClick={() => onPanel('settings')}><Settings2 size={18}/> Настройки</button>
         <button onClick={() => onPanel('demo')}><CircleHelp size={18}/> Правила демо</button>
       </nav>
-      <button className="sidebar-demo" onClick={() => onPanel('demo')}><ShieldCheck size={19}/><span><strong>Демо-режим</strong><small>Виртуальные очки</small></span><ArrowDownRight size={14}/></button>
+      <button className="sidebar-demo" onClick={() => onPanel('demo')}><ShieldCheck size={19}/><span><strong>Демо-режим</strong><small>Демо-доллары</small></span><ArrowDownRight size={14}/></button>
     </aside>
     <div className="lobby-body">
       <header className="topbar">
@@ -72,7 +72,7 @@ export default function Lobby({save,onPanel}: {save: Save; onPanel: (panel: Pane
           <div className="cards">{results.map((game,index) => <GameCard key={game.id} game={game} favorite={save.favorites.includes(game.id)} eager={index < 5}/>)}</div>
           {!results.length && <div className="no-results"><Search size={28}/><strong>{view === 'favorites' && !save.favorites.length ? 'Пока нет избранных игр' : 'Игры не найдены'}</strong><p>{view === 'favorites' && !save.favorites.length ? 'Добавьте игру в избранное с помощью сердца на её обложке.' : 'Попробуйте другое название или смените фильтр.'}</p><button className="btn quiet" onClick={() => go('all')}>Весь каталог</button></div>}
         </section>
-        <footer className="lobby-footer"><Brand/><p>Игровой симулятор с виртуальными очками.</p><button onClick={() => onPanel('demo')}>Правила демо <ArrowRight size={15}/></button></footer>
+        <footer className="lobby-footer"><Brand/><p>Игровой симулятор с демо-долларами.</p><button onClick={() => onPanel('demo')}>Правила демо <ArrowRight size={15}/></button></footer>
       </main>
     </div>
   </div>

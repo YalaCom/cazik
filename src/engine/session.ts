@@ -3,19 +3,20 @@ import { random } from './random'
 import type { BonusState, Game, Grid, Round } from './types'
 
 const storageKey = 'fitnaeb.save.v1'
-export const OPENING_BALANCE = 10000
+export const OPENING_BALANCE = 1_000_000
 export interface Settings { speed: number; music: number; effects: number; muted: boolean; reduced: boolean }
 export interface GameSave { bet: number; pending?: number; bonus?: BonusState; grid?: Grid; last: number; summary?: BonusState }
 export interface Entry { time: number; game: string; event: 'spin' | 'purchase' | 'bonus'; cost: number; payout: number }
 export interface Save {
   balance: number
+  currency: 'USD'
   favorites: string[]
   games: Record<string, GameSave>
   history: Entry[]
   settings: Settings
 }
 const Initial = (): Save => ({
-  balance: OPENING_BALANCE, favorites: [], games: {}, history: [],
+  balance: OPENING_BALANCE, currency: 'USD', favorites: [], games: {}, history: [],
   settings: {speed: 1, music: .24, effects: .55, muted: false, reduced: false},
 })
 let fallback = Initial()
@@ -26,7 +27,9 @@ export function load(): Save {
     const stored = localStorage.getItem(storageKey)
     if (stored) {
       const data = JSON.parse(stored) as Save
-      if (Number.isSafeInteger(data.balance) && data.balance >= 0 && data.games && data.history && data.settings && data.favorites) return data
+      if (Number.isSafeInteger(data.balance) && data.balance >= 0 && data.games && data.history && data.settings && data.favorites) {
+        return data.currency === 'USD' ? data : {...data, currency: 'USD', balance: OPENING_BALANCE}
+      }
     }
   } catch {
     // A browser can disable local storage for this origin.
@@ -69,7 +72,7 @@ export const play = (game: Game, expected?: BonusState | null) => change<Round>(
     throw Error('Раунд изменился в другой вкладке. Серия приостановлена.')
   }
   const cost = bonus ? 0 : slot.bet
-  if (save.balance < cost) throw Error('Недостаточно очков для этой ставки')
+  if (save.balance < cost) throw Error('Недостаточно демо-долларов для этой ставки')
   const round = spin(game,slot.bet,random,bonus)
   const payout = bonus?.source === 'practice' ? 0 : round.payout
   save.balance += payout - cost
@@ -90,7 +93,7 @@ export const openBonus = (game: Game, mode: string, source: BonusState['source']
   if (natural !== (source === 'natural')) throw Error('Сначала завершите текущую игровую серию')
   const stake = slot.pending ?? slot.bet
   const cost = source === 'purchase' ? stake * config.cost : 0
-  if (save.balance < cost) throw Error('Недостаточно очков для открытия бонуса')
+  if (save.balance < cost) throw Error('Недостаточно демо-долларов для открытия бонуса')
   slot.bonus = startBonus(config,stake,source,target)
   if (config.hold) slot.grid = Array.from({length:game.columns},()=>Array(game.rows + (mode === 'reserve' ? 1 : 0)).fill(null))
   slot.summary = undefined
