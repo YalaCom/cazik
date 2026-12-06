@@ -60,10 +60,14 @@ export const setBet = (game: Game, bet: number) => change(save => {
   if (!slot.bonus && !slot.pending && BETS.includes(bet)) slot.bet = bet
 })
 
-export const play = (game: Game) => change<Round>(save => {
+export const play = (game: Game, expected?: BonusState | null) => change<Round>(save => {
   const slot = forGame(save,game)
   if (slot.pending) throw Error('Выберите бонусный режим')
   const bonus = slot.bonus ?? null
+  if (expected !== undefined && (expected?.mode !== bonus?.mode || expected?.played !== bonus?.played ||
+      expected?.source !== bonus?.source || expected?.bet !== bonus?.bet)) {
+    throw Error('Раунд изменился в другой вкладке. Серия приостановлена.')
+  }
   const cost = bonus ? 0 : slot.bet
   if (save.balance < cost) throw Error('Недостаточно очков для этой ставки')
   const round = spin(game,slot.bet,random,bonus)

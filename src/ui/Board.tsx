@@ -4,10 +4,19 @@ import { gsap } from 'gsap'
 import { key, positions } from '../engine/pays'
 import { CASH, SCATTER, WILD, type Frame, type Game, type Grid } from '../engine/types'
 import { atlas } from './assets'
+import type { BonusLook } from './bonus-presentation'
 
 export type BoardHandle = { play: (frames: Frame[], speed: number, onFrame: (frame: Frame) => void) => Promise<void>; skip: () => void }
 const size = 128
-const neutral = 0x221a2b
+const neutral = 0x171421
+const skins: Record<BonusLook,{cell:number; highlight:number; flare:number}> = {
+  storm:{cell:0x1d193a,highlight:0xb4a2ff,flare:0xe9dcff},
+  prism:{cell:0x211c36,highlight:0xe9a8ff,flare:0x8beef5},
+  forge:{cell:0x2d1d19,highlight:0xffbc66,flare:0xffefb8},
+  relic:{cell:0x28213a,highlight:0xe6c3a0,flare:0xffe6bb},
+  tidal:{cell:0x142935,highlight:0x8debe8,flare:0xcbfff2},
+}
+type Look = {look?: BonusLook; held?: boolean; marks?: Record<string,number>}
 
 function textStyle(fill: string, fontSize = 14) {
   return {fontFamily:'Manrope, sans-serif',fontWeight:'800' as const,fontSize,fill,stroke:{color:'#140f19',width:4}}
@@ -23,9 +32,11 @@ function timing(phase: Frame['phase']) {
   }
 }
 
-export const Board = forwardRef<BoardHandle,{game: Game; grid: Grid}>(function Board({game,grid},ref) {
+export const Board = forwardRef<BoardHandle,{game: Game; grid: Grid} & Look>(function Board({game,grid,look,held,marks},ref) {
   const host = useRef<HTMLDivElement>(null)
   const initial = useRef(grid)
+  const presentation = useRef<Look>({look,held,marks})
+  presentation.current = {look,held,marks}
   const app = useRef<Application | null>(null)
   const art = useRef<Texture[]>([])
   const stage = useRef<Container | null>(null)
@@ -70,18 +81,30 @@ export const Board = forwardRef<BoardHandle,{game: Game; grid: Grid}>(function B
       group.push([x,y])
       groups.set(link,group)
     }
-    const stroke = parseInt(game.accent.slice(1),16)
+    const appearance = presentation.current
+    const skin = appearance.look ? skins[appearance.look] : undefined
+    const stroke = skin?.highlight ?? parseInt(game.accent.slice(1),16)
     for (const [x,y] of positions(frame.grid)) {
       const current = frame.grid[x][y]
       const coord = key([x,y])
       const win = highlighted.has(coord)
-      const charge = frame.marks?.[coord]
+      const charge = frame.marks?.[coord] ?? appearance.marks?.[coord]
+      const locked = appearance.held && current?.id === CASH
       const cx = x0 + x * cell
       const cy = y0 + (y + (rows-frame.grid[x].length)/2) * cell
       const tile = new Container({x:cx,y:cy})
-      const box = new Graphics().roundRect(1.5,1.5,cell-3,cell-3,Math.max(4,cell*.095)).fill({color:win ? stroke : neutral,alpha:win ? .30 : .75})
-        .stroke({color:win || charge ? stroke : 0xffffff,width:win ? 2 : 1,alpha:win ? .98 : charge ? .55 : .13})
+      const accented = win || Boolean(charge) || locked
+      const box = new Graphics().roundRect(2,2,cell-4,cell-4,Math.max(4,cell*.10))
+        .fill({color:accented ? stroke : skin?.cell ?? neutral,alpha:win ? .3 : locked ? .21 : charge ? .12 : .74})
+        .stroke({color:accented ? stroke : 0xffffff,width:win ? 2.4 : 1,alpha:win ? .98 : locked ? .75 : charge ? .55 : .13})
       tile.addChild(box)
+      if (speed && frame.phase === 'hold' && !current) {
+        const scan = new Graphics().roundRect(3,3,cell-6,cell-6,Math.max(4,cell*.1))
+          .stroke({color:skin?.flare ?? stroke,width:1.6,alpha:.6})
+        scan.alpha = 0
+        tile.addChild(scan)
+        motion.current.push(gsap.to(scan,{alpha:1,duration:.10/speed,delay:(x + y*.35)*.019/speed,repeat:1,yoyo:true}))
+      }
       if (current) {
         const texture = art.current[current.id]
         const group = current.linked !== undefined ? groups.get(current.linked) : undefined
@@ -128,11 +151,19 @@ export const Board = forwardRef<BoardHandle,{game: Game; grid: Grid}>(function B
         if (speed && win) {
           motion.current.push(gsap.fromTo(icon.scale,{x:icon.scale.x*.72,y:icon.scale.y*.72},{x:icon.scale.x,y:icon.scale.y,duration:.30/speed,ease:'back.out(2)'}))
           motion.current.push(gsap.from(box,{alpha:.28,duration:.3/speed,ease:'power2.out'}))
-          if (frame.phase === 'win') for (let i=0;i<4;i++) {
-            const angle = i*Math.PI/2 + Math.PI/4
-            const spark = new Graphics().circle(cell/2,cell/2,Math.max(1.2,cell*.025)).fill(stroke)
-            tile.addChild(spark)
-            motion.current.push(gsap.to(spark,{x:Math.cos(angle)*cell*.52,y:Math.sin(angle)*cell*.52,alpha:0,duration:.42/speed,ease:'power3.out'}))
+          if (frame.phase === 'win' || frame.phase === 'hold' || frame.phase === 'collect') {
+            const radius = cell * (locked ? .24 : .34)
+            const pulse = new Graphics().circle(0,0,radius).stroke({color:skin?.flare ?? stroke,width:2,alpha:.8})
+            pulse.position.set(cell/2,cell/2)
+            tile.addChild(pulse)
+            motion.current.push(gsap.to(pulse.scale,{x:1.55,y:1.55,duration:.42/speed,ease:'power2.out'}))
+            motion.current.push(gsap.to(pulse,{alpha:0,duration:.4/speed}))
+            for (let i=0;i<(skin ? 6 : 4);i++) {
+              const angle = i*Math.PI/(skin ? 3 : 2) + Math.PI/4
+              const spark = new Graphics().circle(cell/2,cell/2,Math.max(1.2,cell*.022)).fill(i%2 === 0 ? skin?.flare ?? stroke : stroke)
+              tile.addChild(spark)
+              motion.current.push(gsap.to(spark,{x:Math.cos(angle)*cell*.53,y:Math.sin(angle)*cell*.53,alpha:0,duration:.42/speed,ease:'power3.out'}))
+            }
           }
         }
       }
@@ -165,8 +196,11 @@ export const Board = forwardRef<BoardHandle,{game: Game; grid: Grid}>(function B
         paint(last.current)
         resize.observe(mount)
         setCanvas(true)
-      } catch {
-        if (!dead) setCanvas(false)
+      } catch (error) {
+        if (!dead) {
+          if (import.meta.env.DEV) console.warn('Pixi renderer unavailable',error)
+          setCanvas(false)
+        }
       } finally {
         if (!dead) setReady(true)
       }
@@ -194,6 +228,10 @@ export const Board = forwardRef<BoardHandle,{game: Game; grid: Grid}>(function B
     if (animation.current) return
     paint({grid,phase:'land',cells:[],amount:0,message:''})
   },[grid])
+
+  useEffect(() => {
+    if (canvas && !animation.current) paint(last.current)
+  },[look,held,marks,canvas])
 
   useImperativeHandle(ref, () => ({
     play(frames,speed,onFrame) {

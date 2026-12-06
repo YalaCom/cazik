@@ -16,6 +16,8 @@
 
 Прочитаны публичные описания всех 24 позиций каталога. Для первых 23 позиций извлечены ссылки на демоплееры. Полный просмотр правил в демоплеерах, покадровая оценка звука и мобильного поведения остаются за пределами завершённого исследования.
 
+Для полноэкранного обновления в браузере открыты официальные бесплатные демо Gates of Olympus, Sugar Rush 1000, The Dog House Megaways и Hot to Burn Hold & Spin. Проверены экраны входа и игровое поле, включая отдельный экран выбора бесплатных вращений в демо Sugar Rush 1000. В FITNAEB это оформлено собственными полноэкранными композициями, показом оставшихся ходов, подсветкой выигравших и закреплённых клеток и отдельной музыкой бонусной фазы. [Каталог Pragmatic Play](https://www.pragmaticplay.com/en/games/)
+
 Документация [Taste Skill](https://github.com/leonxlnx/taste-skill), [Impeccable](https://github.com/pbakaus/impeccable), [React Bits](https://github.com/DavidHDev/react-bits) и [Magic UI](https://github.com/magicuidesign/magicui) использовалась для ориентира по композиции и движению интерфейса. Компоненты портала написаны для собственного бренда.
 
 Изучены [PixiJS](https://github.com/pixijs/pixijs) и [PixiJS Open Games](https://github.com/pixijs/open-games), [GSAP](https://github.com/greensock/GSAP) и [GSAP Skills](https://github.com/greensock/gsap-skills), [Motion](https://github.com/motiondivision/motion), [Howler.js](https://github.com/goldfire/howler.js), [Sharp](https://github.com/lovell/sharp) и [Playwright](https://github.com/microsoft/playwright). Движение централизовано в GSAP, дополнительные компоненты Motion здесь не понадобились.

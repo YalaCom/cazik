@@ -1,0 +1,197 @@
+.game-chapter {
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: none;
+  color: #faf3ff;
+  background: #100d18;
+}
+.game-chapter[open] { display: flex; flex-direction: column }
+.game-chapter::backdrop { background: #0c0814 }
+.chapter-nav {
+  position: relative;
+  z-index: 1;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: max(12px,env(safe-area-inset-top)) max(22px,env(safe-area-inset-right)) 12px max(22px,env(safe-area-inset-left));
+  gap: 12px;
+  min-height: 60px;
+}
+.chapter-nav > span { color: #ecddf2; font-size: 13px; font-weight: 850; text-align: right }
+.chapter-selection {
+  width: min(1190px,100%);
+  margin: auto;
+  padding: 20px max(22px,env(safe-area-inset-right)) max(32px,env(safe-area-inset-bottom)) max(22px,env(safe-area-inset-left));
+}
+.chapter-heading { display: flex; flex-direction: column; gap: 8px; margin-bottom: 15px }
+.chapter-label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--active);
+  font-weight: 850;
+  font-size: 10px;
+  line-height: 1.15;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+.chapter-heading h2,.episode h2 {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 880;
+  line-height: .99;
+  letter-spacing: -.08em;
+  text-wrap: balance;
+}
+.chapter-heading h2 { font-size: clamp(29px,4.7vw,65px) }
+.chapter-options { display:flex; flex-wrap:wrap; align-items:center; gap: 6px 15px; margin-bottom: 15px }
+.chapter-options p { font-size: 12px; color: #cbbbd1 }
+.chapter-options .chapter-tabs { margin: 0 }
+.chapter-tabs button[aria-pressed=true] { border-color: var(--active); color: var(--active); background: color-mix(in srgb,var(--active),transparent 90%) }
+.chapter-target { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; align-self: flex-start; font-size: 12px; color: #e4d7e9 }
+.chapter-target select { max-width: 100%; min-height: 36px }
+.chapter-cards { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,260px),1fr)); gap: 13px }
+.chapter-cards[data-count="1"] { max-width: 535px }
+.chapter-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+  min-height: clamp(230px,36vh,410px);
+  border: 1px solid #ffffff27;
+  border-radius: 12px;
+  background: #211a2d;
+}
+.chapter-card::after {
+  position:absolute;
+  z-index:-1;
+  inset:0;
+  content:'';
+  background: linear-gradient(0deg,#100b19 4%,#130c1be9 24%,#130d1c12 90%);
+}
+.chapter-card-art { position: absolute; z-index: -2; inset: 0 }
+.chapter-card-art img { width: 100%; height: 100%; object-fit: cover; transition: transform .48s ease }
+.chapter-card:hover img,.chapter-card:focus-within img { transform: scale(1.055) }
+.chapter-card-info { display: grid; gap: 8px; width: 100%; padding: 15px }
+.chapter-card-type { display: flex; align-items: center; gap: 5px; font-size: 10px; font-weight: 850; text-transform: uppercase; letter-spacing: .08em; color: var(--active) }
+.chapter-card-type strong { color: #fff6fb; font-size: 12px }
+.chapter-card h3 { margin: 0; font-family: var(--display); font-size: clamp(18px,2.1vw,30px); line-height: 1.05; letter-spacing: -.06em; text-wrap: balance }
+.chapter-card p { margin:0; max-width: 45ch; color:#e4dae8; font-size: 13px; line-height: 1.48 }
+.chapter-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: fit-content;
+  min-height: 43px;
+  padding: 8px 14px;
+  border: 1px solid var(--active);
+  border-radius: 8px;
+  background: var(--active);
+  color: #211425;
+  font-weight: 900;
+  font-size: 13px;
+  text-align: center;
+}
+.chapter-card .chapter-action { justify-content: space-between; width: 100%; margin-top: 5px }
+.chapter-action:hover:enabled { filter: brightness(1.15) }
+.chapter-selection > .game-error { margin-top: 12px }
+
+.game-chapter-story {
+  isolation:isolate;
+  background:
+    linear-gradient(90deg,#0d0915f2 4%,#100917b3 43%,#110b1970 68%,#130c1970),
+    linear-gradient(0deg,#0c0811 0%,transparent 55%,#0d08182b 100%),
+    var(--chapter-art) center 44% / cover no-repeat #130e21;
+}
+.game-chapter-story::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 70% 48%,transparent 22%,color-mix(in srgb,var(--world-glow),transparent 54%) 100%);
+}
+.episode {
+  position: relative;
+  width: min(1120px,100%);
+  margin: auto;
+  padding: clamp(20px,7vw,93px) clamp(20px,7vw,95px) max(30px,env(safe-area-inset-bottom));
+  animation: chapter-arrival .68s cubic-bezier(.16,.68,.32,1) both;
+}
+.episode h2 { font-size: clamp(36px,7.3vw,115px); margin-block: 9px 13px; max-width: 850px; text-shadow: 0 8px 42px #050307 }
+.episode-number {
+  display:flex;
+  align-items:baseline;
+  flex-wrap:wrap;
+  gap: 5px 16px;
+  margin-top: 16px;
+  font-family:var(--display);
+}
+.episode-number strong {
+  font-size: clamp(65px,12vw,162px);
+  line-height:.9;
+  letter-spacing:-.11em;
+  font-weight: 900;
+  color: var(--active);
+  text-shadow: 0 4px 22px #0f091a;
+}
+.episode-number span {
+  display:flex;
+  align-items:center;
+  gap: 5px;
+  font-size: clamp(10px,1.2vw,15px);
+  font-weight: 800;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  color: #f3e8f4;
+}
+.episode-description { color:#e3d5e8; font-size: 14px; line-height:1.55; max-width: 48ch; margin: 16px 0 }
+.episode-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 18px }
+.episode-actions .chapter-action { min-height: 47px }
+.episode-actions .chapter-back { min-height: 47px }
+.episode-finale { text-align: center }
+.episode-finale :is(.chapter-label,.episode-number,.episode-actions) { justify-content:center }
+.episode-finale :is(h2,.episode-description) { margin-inline: auto }
+@keyframes chapter-arrival { from { opacity:0; transform:translateY(17px) } to { opacity:1; transform:none } }
+
+@media (max-width:680px) {
+  .chapter-nav { min-height: 52px; padding-inline: 12px }
+  .chapter-selection { padding: 12px 12px max(20px,env(safe-area-inset-bottom)) }
+  .chapter-card { min-height: 218px }
+  .chapter-card-info { padding: 12px }
+  .chapter-card p { font-size: 12px }
+  .game-chapter-story {
+    background: linear-gradient(0deg,#0d0815 5%,#140c1ae9 31%,#10091840 77%,#10091898 100%),
+      var(--chapter-art) center 30% / cover no-repeat #130e21;
+  }
+  .episode { margin: auto 0 0; padding: 30px 16px max(46px,env(safe-area-inset-bottom)) }
+  .episode-finale { margin: auto 0 }
+  .episode-number strong { font-size: min(24vw,105px) }
+  .episode h2 { font-size: clamp(29px,10vw,61px) }
+}
+@media (max-height:490px) and (orientation:landscape) {
+  .chapter-nav { min-height: 44px; padding-block: 3px }
+  .chapter-selection { padding-block: 4px 10px }
+  .episode { padding-block: 8px 16px }
+  .episode h2 { font-size: clamp(23px,6vw,48px) }
+  .episode-number { margin-top: 6px }
+  .episode-number strong { font-size: clamp(43px,8vw,82px) }
+  .episode-description { margin-block: 7px }
+  .episode-actions { margin-top: 9px }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chapter-card-art img,.episode { animation:none;transition:none }
+}
+.reduced-motion .chapter-card-art img,.reduced-motion .episode { animation:none;transition:none }

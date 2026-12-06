@@ -58,6 +58,8 @@ try {
     await page.getByRole('button',{name:'Бонусы',exact:true}).click()
     expect((await bonusLoad).status()).toBe(200)
     await page.getByTestId('bonus-option-2').click()
+    await expect(page.getByRole('dialog',{name:'Вступление в бонус'})).toContainText('Prismatic Hall')
+    await page.getByRole('button',{name:'По одному'}).click()
     await expect(page.getByTestId('bonus-banner')).toContainText('Prismatic Hall')
     await page.getByTestId('spin').click()
     await expect(page.locator('.outcome-label')).toHaveText(/Результат начислен|Вращение завершено/)
